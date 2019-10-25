@@ -60,3 +60,55 @@ reasons:
 *   It isn't necessary to have a base Tesseract of the same language as the
     neural net Tesseract.
 
+## Generate the unicharset file
+
+Tesseract’s unicharset file contains information on each symbol (unichar) the Tesseract OCR engine is trained to recognize.
+
+Currently, generating the `unicharset` file is done in two steps using these commands: `unicharset_extractor` and `set_unicharset_properties`.
+
+**NOTE:** The `unicharset` file must be regenerated whenever `inttemp`, `normproto` and `pffmtable` are generated (i.e. they must **all** be recreated when the box file is changed) as they have to be in sync.
+
+For more details about the `unicharset` file format, see [this appendix](#the-unicharset-file-format).
+
+### unicharset_extractor
+
+Tesseract needs to know the set of possible characters it can output. To generate the `unicharset` data file, use the `unicharset_extractor` program on the box files generated above:
+
+```
+unicharset_extractor lang.fontname.exp0.box lang.fontname.exp1.box ...
+```
+
+### set\_unicharset\_properties
+
+*New in 3.03*
+
+This tool, together with a set of data files, allow the addition of extra properties in the unicharset, mostly sizes obtained from fonts. 
+
+```
+training/set_unicharset_properties -U input_unicharset -O output_unicharset --script_dir=training/langdata
+```
+
+`--script-dir` should point to a directory containing the relevant .unicharset file(s) for your training character set. These can be downloaded from [https://github.com/tesseract-ocr/langdata](https://github.com/tesseract-ocr/langdata)).
+
+After running `unicharset_extractor` and `set_unicharset_properties`, you should get a `unicharset` file with all the fields set to the right values, like in this [example](#an-example-of-the-unicharset-file).
+
+## The font\_properties file
+
+Now you need to create a `font_properties` text file. The purpose of this file is to provide font style information that will appear in the output when the font is recognized.
+
+Each line of the `font_properties` file is formatted as follows:
+`fontname` `italic` `bold` `fixed` `serif` `fraktur`  
+where `fontname` is a string naming the font (no spaces allowed!), and `italic`, `bold`, `fixed`, `serif` and `fraktur` are all simple `0` or `1` flags indicating whether the font has the named property.
+
+**Example**:
+
+```
+timesitalic 1 0 0 1 0
+```
+
+The `font_properties` file will be used by the `shapeclustering` and `mftraining` commands.
+
+When running `mftraining`, each `fontname` field in the [*.tr file](#the-tr-file-format) must match an `fontname` entry in the `font_properties` file, or `mftraining` will abort.
+
+**Note**: There is a default [font_properties](https://raw.githubusercontent.com/tesseract-ocr/langdata/master/font_properties) file, that covers 3000 fonts (not necessarily accurately) located in the langdata repository.
+
